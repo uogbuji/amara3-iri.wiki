@@ -1,62 +1,72 @@
-# Amara3-iri developer notes
+# amara3.iri developer notes
 
 ## Preparation
 
 You need Github & PyPI update access.
 
-You should also have pypandoc installed, if possible. On Debian-ish systems:
-
-    sudo apt-get install pandoc
-    #pandoc is Python 2.x only, so switch to a py2 VM, then:
-    pip install pypandoc
-
-Actually at present, until pandoc supports Python 3 we have to generate an RST README by hand and then paste it into setup.py, as discussed below.
-
 ## Release
 
-    #Update README.md
-    vi README.md
-    #Generate RST from MD
-    pandoc -t rst README.md > /tmp/README.rst 
-    #Next copy the contents of /tmp/README.rst into the LONGDESC constant in setup.py
-    #Upload to PyPI Test
-    python setup.py sdist upload -r pypitest
+First issue a pull request on GitHub to merge develop branch to master. You can do this as follows:
 
-Now check the [updated package page](https://testpypi.python.org/pypi/amara3-iri). For example if you're seeing raw RST description rather than HTML, it might be a [link whitelist issue](http://stackoverflow.com/questions/16367770/my-rst-readme-is-not-formatted-on-pypi-python-org).  Once it looks all good, proceed to the real release.
+* Make sure you're on Branch: master, then "New pull request"
+ * You might be able to just use one of the sample PR links provided
+ * Change the head fork to compare:develop
+* Click "Create pull request", fill the form & address any conflicts
+* Click "Merge pull request" then "Confirm merge"
+* Do not delete the develop branch
+
+Then on cmdline:
+
+    vi README.md    #Update as needed
 
     #Upload to PyPI
-    python setup.py sdist upload -r pypi
+    python setup.py sdist #Then check the contents of dist folder
+    twine upload dist/*
+
+Note: You can test using `twine upload --repository-url https://test.pypi.org/legacy/ dist/*`
+
+[Create release online](https://github.com/uogbuji/amara3-iri/releases). Use the broad principles of [keepachangelog.com](https://keepachangelog.com/).
+
+Bump version for next release. On cmdline:
+
+    git pull
+    vi lib/version.py
+    git commit -am "Bump version"
+    git push
+
+## One-time step per developer: Preparation for pushing to PyPI
+
+You'll need twine:
+
+    pip install twine
+
+For use of [testpypi](https://wiki.python.org/moin/TestPyPI) have a set up of `index-servers` in [`~/.pypirc`](https://packaging.python.org/tutorials/distributing-packages/#uploading-your-project-to-pypi)
+
+    [distutils]
+    index-servers=
+        pypi
+        testpypi
+
+    [pypi]
+    username = <your user name goes here>
+    password = <your live password optionally goes here>
+
+    [testpypi]
+    repository = https://testpypi.python.org/pypi
+    username = <your user name goes here>
+    password = <your test password goes here>
+
+## Obsolete release tagging steps
+
     #Select tag name, update according to released version
-    export RELEASETAG=v3.0.0b1 #This works for bash. Tweak to taste.
     #Tag release
+    export RELEASETAG=v3.0.1
     git tag -a $RELEASETAG -m "Release of version $RELEASETAG" #Must be double, not single quotes
     #Push the tag to Github
     git push origin $RELEASETAG
     #Hmm how about git push --tags origin master ?
-    #Bump version for next release
-    vi lib/version.py
 
 Note: if you make a mistake tagging you can undo it using:
 
     git tag -d $RELEASETAG
     git push origin ":refs/tags/$RELEASETAG"
-
-Assumes you've set up `index-servers` in [`~/.pypirc`](https://docs.python.org/2/distutils/packageindex.html#pypirc) akin to:
-
-    # Tells distutils what package indexes you can push to
-    [distutils] 
-    index-servers =
-        pypi
-        pypitest
-
-    # authentication details for live PyPI
-    [pypi]
-    repository: https://pypi.python.org/pypi
-    username: {{your_username}}
-    password: {{your_password}}
-
-    # authentication details for test PyPI
-    [pypitest]
-    repository: https://testpypi.python.org/pypi
-    username: {{your_username}}
-    password: {{your_password}}
